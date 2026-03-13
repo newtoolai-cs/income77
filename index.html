@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Coin Collector</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .app {
+    width: 100vw;
+    height: 100vh;
+    max-width: 430px;
+    margin: 0 auto;
+    position: relative;
+    background: radial-gradient(ellipse at 50% 60%, #4a1042 0%, #2a0a2e 40%, #1a0520 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Animated light rays */
+  .light-rays {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .ray {
+    position: absolute;
+    width: 120px;
+    height: 300%;
+    top: -50%;
+    opacity: 0.08;
+    transform-origin: center center;
+    background: linear-gradient(180deg, transparent 0%, rgba(255,100,255,0.5) 50%, transparent 100%);
+    animation: rayRotate 12s linear infinite;
+  }
+
+  .ray:nth-child(1) { left: 10%; animation-delay: 0s; width: 80px; }
+  .ray:nth-child(2) { left: 30%; animation-delay: -3s; width: 100px; opacity: 0.06; }
+  .ray:nth-child(3) { left: 55%; animation-delay: -6s; width: 140px; }
+  .ray:nth-child(4) { left: 75%; animation-delay: -9s; width: 90px; opacity: 0.1; }
+  .ray:nth-child(5) { left: 45%; animation-delay: -1.5s; width: 60px; opacity: 0.05; }
+
+  @keyframes rayRotate {
+    0% { transform: rotate(-15deg) translateY(-5%); }
+    50% { transform: rotate(15deg) translateY(5%); }
+    100% { transform: rotate(-15deg) translateY(-5%); }
+  }
+
+  /* Sparkle particles in background */
+  .sparkle-bg {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: white;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    animation: sparkleFloat 4s ease-in-out infinite;
+  }
+
+  @keyframes sparkleFloat {
+    0%, 100% { opacity: 0; transform: translateY(0) scale(0.5); }
+    50% { opacity: 0.7; transform: translateY(-30px) scale(1); }
+  }
+
+  /* Coins card */
+  .coins-card {
+    position: relative;
+    width: 85%;
+    min-height: 110px;
+    margin-top: 60px;
+    background: rgba(30, 30, 40, 0.85);
+    border-radius: 16px;
+    padding: 16px 18px;
+    backdrop-filter: blur(10px);
+    z-index: 10;
+    overflow: hidden;
+  }
+
+  .coins-card-title {
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .coins-card .watermark {
+    position: absolute;
+    right: -10px;
+    top: -5px;
+    font-size: 90px;
+    opacity: 0.08;
+    color: white;
+    pointer-events: none;
+    line-height: 1;
+  }
+
+  .coins-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 36px;
+  }
+
+  .mini-coin {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, #FFD700 0%, #FFA500 50%, #FF8C00 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: coinPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    transform: scale(0);
+    box-shadow: 0 2px 8px rgba(255, 165, 0, 0.4), inset 0 -2px 4px rgba(0,0,0,0.2), inset 0 2px 4px rgba(255,255,255,0.3);
+  }
+
+  .mini-coin svg {
+    width: 20px;
+    height: 20px;
+    fill: white;
+  }
+
+  @keyframes coinPop {
+    0% { transform: scale(0) rotate(-180deg); }
+    60% { transform: scale(1.2) rotate(10deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  .view-link {
+    position: absolute;
+    bottom: 12px;
+    right: 16px;
+    color: rgba(255,255,255,0.6);
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .view-link:hover { color: rgba(255,255,255,0.9); }
+
+  /* Main coin area */
+  .coin-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 5;
+    margin-top: -10px;
+  }
+
+  .main-coin {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #ffe066 0%, #FFD700 25%, #FFA500 60%, #e08900 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    box-shadow:
+      0 8px 30px rgba(255, 165, 0, 0.5),
+      0 0 60px rgba(255, 200, 0, 0.2),
+      inset 0 -6px 12px rgba(0,0,0,0.2),
+      inset 0 6px 12px rgba(255,255,255,0.3);
+    transition: transform 0.1s ease;
+    z-index: 10;
+  }
+
+  .main-coin:active {
+    transform: scale(0.92);
+  }
+
+  .main-coin svg {
+    width: 70px;
+    height: 70px;
+    fill: white;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+  }
+
+  .main-coin .coin-ring {
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.2);
+  }
+
+  /* Coin shine animation */
+  .main-coin::after {
+    content: '';
+    position: absolute;
+    top: -10%;
+    left: -50%;
+    width: 40%;
+    height: 120%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    transform: rotate(25deg);
+    animation: coinShine 3s ease-in-out infinite;
+  }
+
+  @keyframes coinShine {
+    0%, 100% { left: -50%; }
+    50% { left: 110%; }
+  }
+
+  /* Tap burst effect */
+  .tap-burst {
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .burst-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid rgba(0, 255, 255, 0.6);
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  .burst-ring.active {
+    animation: burstExpand 0.6s ease-out forwards;
+  }
+
+  @keyframes burstExpand {
+    0% { transform: scale(0.5); opacity: 0.8; }
+    100% { transform: scale(2); opacity: 0; }
+  }
+
+  /* Flying coin animation */
+  .flying-coin {
+    position: fixed;
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, #FFD700 0%, #FFA500 50%, #FF8C00 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    pointer-events: none;
+    box-shadow: 0 2px 8px rgba(255, 165, 0, 0.5);
+    animation: flyToCard 0.5s cubic-bezier(0.2, 0, 0.3, 1) forwards;
+  }
+
+  .flying-coin svg {
+    width: 20px;
+    height: 20px;
+    fill: white;
+  }
+
+  /* Confetti particles */
+  .confetti {
+    position: fixed;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 50;
+    animation: confettiFall 0.8s ease-out forwards;
+  }
+
+  @keyframes confettiFall {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+    100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(720deg) scale(0); }
+  }
+
+  /* Treasure chest */
+  .treasure-chest {
+    position: relative;
+    width: 160px;
+    height: 130px;
+    margin-bottom: 40px;
+    z-index: 5;
+  }
+
+  .chest-body {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 140px;
+    height: 75px;
+    background: linear-gradient(180deg, #c67a1a 0%, #a05a10 50%, #8B4513 100%);
+    border-radius: 8px 8px 12px 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    overflow: hidden;
+  }
+
+  .chest-body::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: linear-gradient(180deg, #daa520, #b8860b);
+  }
+
+  .chest-body::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 24px;
+    height: 24px;
+    background: linear-gradient(135deg, #2d2d2d, #1a1a1a);
+    border-radius: 4px;
+    border: 2px solid #daa520;
+    box-shadow: 0 0 10px rgba(218, 165, 32, 0.5);
+  }
+
+  .chest-lid {
+    position: absolute;
+    bottom: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 150px;
+    height: 50px;
+    background: linear-gradient(180deg, #daa520 0%, #c67a1a 100%);
+    border-radius: 12px 12px 0 0;
+    transform-origin: bottom center;
+    transform: translateX(-50%) rotateX(-30deg);
+    box-shadow: 0 -2px 10px rgba(218, 165, 32, 0.3);
+  }
+
+  .chest-lid::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: linear-gradient(180deg, #b8860b, #8B4513);
+  }
+
+  /* Coins spilling from chest */
+  .chest-coins {
+    position: absolute;
+    bottom: 55px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 3px;
+  }
+
+  .chest-coin {
+    width: 22px;
+    height: 22px;
+    background: linear-gradient(135deg, #FFD700, #FFA500);
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(255, 165, 0, 0.4);
+  }
+
+  .chest-gem {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    transform: rotate(45deg);
+  }
+
+  .chest-gem.ruby { background: linear-gradient(135deg, #ff4466, #cc0033); bottom: 70px; left: 35px; }
+  .chest-gem.emerald { background: linear-gradient(135deg, #44ff88, #00cc44); bottom: 68px; right: 30px; }
+  .chest-gem.sapphire { background: linear-gradient(135deg, #4488ff, #0044cc); bottom: 75px; left: 55px; }
+
+  /* Glow from chest */
+  .chest-glow {
+    position: absolute;
+    bottom: 50px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 30px;
+    background: radial-gradient(ellipse, rgba(255, 200, 0, 0.4), transparent);
+    filter: blur(8px);
+    animation: glowPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes glowPulse {
+    0%, 100% { opacity: 0.6; transform: translateX(-50%) scaleX(1); }
+    50% { opacity: 1; transform: translateX(-50%) scaleX(1.2); }
+  }
+
+  /* Bottom coin icon */
+  .bottom-coin {
+    position: absolute;
+    bottom: 20px;
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #FFD700, #FFA500);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 10px rgba(255, 165, 0, 0.4);
+    animation: floatCoin 3s ease-in-out infinite;
+    z-index: 5;
+  }
+
+  .bottom-coin svg {
+    width: 22px;
+    height: 22px;
+    fill: white;
+  }
+
+  @keyframes floatCoin {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  /* Hand cursor */
+  .hand-cursor {
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    z-index: 20;
+    pointer-events: none;
+    transition: transform 0.15s ease;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+  }
+
+  .hand-cursor.tapping {
+    transform: scale(0.9) rotate(-5deg);
+  }
+
+  /* Score display */
+  .score-display {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    color: rgba(255,255,255,0.8);
+    font-size: 18px;
+    font-weight: 700;
+    z-index: 10;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  }
+
+  /* Plus one floating text */
+  .plus-one {
+    position: fixed;
+    color: #FFD700;
+    font-size: 24px;
+    font-weight: 800;
+    pointer-events: none;
+    z-index: 100;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    animation: floatUp 0.8s ease-out forwards;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-60px) scale(1.3); }
+  }
+
+  /* Media queries for desktop */
+  @media (min-width: 431px) {
+    .app {
+      border-left: 1px solid rgba(255,255,255,0.05);
+      border-right: 1px solid rgba(255,255,255,0.05);
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- Light rays background -->
+  <div class="light-rays">
+    <div class="ray"></div>
+    <div class="ray"></div>
+    <div class="ray"></div>
+    <div class="ray"></div>
+    <div class="ray"></div>
+  </div>
+
+  <!-- Score -->
+  <div class="score-display" id="score">0</div>
+
+  <!-- Coins card -->
+  <div class="coins-card" id="coinsCard">
+    <div class="coins-card-title">Coins</div>
+    <div class="watermark">&#9835;</div>
+    <div class="coins-grid" id="coinsGrid"></div>
+    <div class="view-link">View &gt;</div>
+  </div>
+
+  <!-- Main coin -->
+  <div class="coin-area">
+    <div class="main-coin" id="mainCoin">
+      <div class="coin-ring"></div>
+      <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+        <path d="M38.4 10.8C36.1 9.2 34.5 6.7 34.1 3.8 34 3.3 34 2.9 34 2.4h-7.2v28.1c0 .2 0 .4 0 .6 0 3.3-2.7 6-6 6-1 0-2-.3-2.8-.7-1.7-.9-2.9-2.6-3.1-4.7 0-.2 0-.4 0-.6 0-3.3 2.7-6 6-6 .6 0 1.2.1 1.8.3v-7.3c-.6-.1-1.2-.1-1.8-.1-7.3 0-13.2 5.9-13.2 13.2 0 4.1 1.9 7.8 4.8 10.2 2.3 1.9 5.2 3 8.4 3 7.3 0 13.2-5.9 13.2-13.2V17.4c2.8 2 6.2 3.2 9.8 3.2V13.5c-2 0-3.8-.6-5.5-1.7-.1 0-.1-.1-.2-.1l.1-.1z"/>
+      </svg>
+      <div class="tap-burst">
+        <div class="burst-ring" id="burstRing"></div>
+      </div>
+    </div>
+
+    <!-- Hand cursor -->
+    <svg class="hand-cursor" id="handCursor" viewBox="0 0 100 100" style="top: calc(50% + 20px); left: calc(50% + 10px);">
+      <defs>
+        <linearGradient id="skinGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#f5cba7"/>
+          <stop offset="100%" stop-color="#e0a97b"/>
+        </linearGradient>
+      </defs>
+      <!-- Index finger -->
+      <rect x="35" y="5" width="18" height="50" rx="9" fill="url(#skinGrad)" stroke="#d4956b" stroke-width="1"/>
+      <!-- Palm -->
+      <ellipse cx="50" cy="60" rx="28" ry="25" fill="url(#skinGrad)" stroke="#d4956b" stroke-width="1"/>
+      <!-- Thumb -->
+      <rect x="15" y="42" width="16" height="30" rx="8" fill="url(#skinGrad)" stroke="#d4956b" stroke-width="1" transform="rotate(-20, 23, 57)"/>
+      <!-- Middle finger hint -->
+      <rect x="48" y="15" width="15" height="40" rx="7.5" fill="url(#skinGrad)" stroke="#d4956b" stroke-width="1"/>
+      <!-- Ring finger hint -->
+      <rect x="58" y="22" width="14" height="35" rx="7" fill="url(#skinGrad)" stroke="#d4956b" stroke-width="1"/>
+      <!-- Pinky hint -->
+      <rect x="67" y="30" width="12" height="28" rx="6" fill="url(#skinGrad)" stroke="#d4956b" stroke-width="1"/>
+      <!-- Knuckle lines -->
+      <line x1="38" y1="40" x2="50" y2="40" stroke="#d4956b" stroke-width="0.5" opacity="0.4"/>
+      <line x1="50" y1="38" x2="60" y2="38" stroke="#d4956b" stroke-width="0.5" opacity="0.4"/>
+    </svg>
+  </div>
+
+  <!-- Treasure chest -->
+  <div class="treasure-chest">
+    <div class="chest-glow"></div>
+    <div class="chest-gem ruby"></div>
+    <div class="chest-gem emerald"></div>
+    <div class="chest-gem sapphire"></div>
+    <div class="chest-coins">
+      <div class="chest-coin"></div>
+      <div class="chest-coin" style="margin-top:-5px"></div>
+      <div class="chest-coin"></div>
+      <div class="chest-coin" style="margin-top:-3px"></div>
+      <div class="chest-coin"></div>
+    </div>
+    <div class="chest-lid"></div>
+    <div class="chest-body"></div>
+  </div>
+
+  <!-- Bottom floating coin -->
+  <div class="bottom-coin">
+    <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <path d="M38.4 10.8C36.1 9.2 34.5 6.7 34.1 3.8 34 3.3 34 2.9 34 2.4h-7.2v28.1c0 .2 0 .4 0 .6 0 3.3-2.7 6-6 6-1 0-2-.3-2.8-.7-1.7-.9-2.9-2.6-3.1-4.7 0-.2 0-.4 0-.6 0-3.3 2.7-6 6-6 .6 0 1.2.1 1.8.3v-7.3c-.6-.1-1.2-.1-1.8-.1-7.3 0-13.2 5.9-13.2 13.2 0 4.1 1.9 7.8 4.8 10.2 2.3 1.9 5.2 3 8.4 3 7.3 0 13.2-5.9 13.2-13.2V17.4c2.8 2 6.2 3.2 9.8 3.2V13.5c-2 0-3.8-.6-5.5-1.7-.1 0-.1-.1-.2-.1l.1-.1z"/>
+    </svg>
+  </div>
+</div>
+
+<script>
+const tiktokSVG = `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="white" d="M38.4 10.8C36.1 9.2 34.5 6.7 34.1 3.8 34 3.3 34 2.9 34 2.4h-7.2v28.1c0 .2 0 .4 0 .6 0 3.3-2.7 6-6 6-1 0-2-.3-2.8-.7-1.7-.9-2.9-2.6-3.1-4.7 0-.2 0-.4 0-.6 0-3.3 2.7-6 6-6 .6 0 1.2.1 1.8.3v-7.3c-.6-.1-1.2-.1-1.8-.1-7.3 0-13.2 5.9-13.2 13.2 0 4.1 1.9 7.8 4.8 10.2 2.3 1.9 5.2 3 8.4 3 7.3 0 13.2-5.9 13.2-13.2V17.4c2.8 2 6.2 3.2 9.8 3.2V13.5c-2 0-3.8-.6-5.5-1.7-.1 0-.1-.1-.2-.1l.1-.1z"/></svg>`;
+
+let coinCount = 0;
+const mainCoin = document.getElementById('mainCoin');
+const coinsGrid = document.getElementById('coinsGrid');
+const burstRing = document.getElementById('burstRing');
+const handCursor = document.getElementById('handCursor');
+const scoreDisplay = document.getElementById('score');
+const coinsCard = document.getElementById('coinsCard');
+
+// Generate background sparkles
+const app = document.getElementById('app');
+for (let i = 0; i < 20; i++) {
+  const sparkle = document.createElement('div');
+  sparkle.className = 'sparkle-bg';
+  sparkle.style.left = Math.random() * 100 + '%';
+  sparkle.style.top = Math.random() * 100 + '%';
+  sparkle.style.animationDelay = Math.random() * 4 + 's';
+  sparkle.style.animationDuration = (3 + Math.random() * 3) + 's';
+  app.appendChild(sparkle);
+}
+
+function createConfetti(x, y) {
+  const colors = ['#00ffff', '#ff44ff', '#ffdd44', '#44ff88', '#ff6644', '#8844ff'];
+  for (let i = 0; i < 12; i++) {
+    const conf = document.createElement('div');
+    conf.className = 'confetti';
+    const angle = (Math.PI * 2 / 12) * i;
+    const dist = 40 + Math.random() * 60;
+    conf.style.left = x + 'px';
+    conf.style.top = y + 'px';
+    conf.style.background = colors[Math.floor(Math.random() * colors.length)];
+    conf.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+    conf.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
+    conf.style.width = (4 + Math.random() * 4) + 'px';
+    conf.style.height = (4 + Math.random() * 4) + 'px';
+    if (Math.random() > 0.5) conf.style.borderRadius = '2px';
+    document.body.appendChild(conf);
+    setTimeout(() => conf.remove(), 800);
+  }
+}
+
+function createFlyingCoin(startX, startY) {
+  const fly = document.createElement('div');
+  fly.className = 'flying-coin';
+  fly.innerHTML = tiktokSVG;
+  fly.style.left = startX - 18 + 'px';
+  fly.style.top = startY - 18 + 'px';
+
+  const cardRect = coinsCard.getBoundingClientRect();
+  const endX = cardRect.left + 40;
+  const endY = cardRect.top + 50;
+
+  const dx = endX - startX;
+  const dy = endY - startY;
+
+  fly.style.transition = 'transform 0.45s cubic-bezier(0.2,0,0.3,1), opacity 0.45s ease';
+  document.body.appendChild(fly);
+
+  requestAnimationFrame(() => {
+    fly.style.transform = `translate(${dx}px, ${dy}px) scale(0.7)`;
+  });
+
+  setTimeout(() => {
+    fly.remove();
+    addMiniCoin();
+  }, 450);
+}
+
+function addMiniCoin() {
+  const mini = document.createElement('div');
+  mini.className = 'mini-coin';
+  mini.innerHTML = tiktokSVG;
+  mini.querySelector('svg').style.width = '20px';
+  mini.querySelector('svg').style.height = '20px';
+  mini.querySelector('svg').style.fill = 'white';
+  coinsGrid.appendChild(mini);
+}
+
+function showPlusOne(x, y) {
+  const el = document.createElement('div');
+  el.className = 'plus-one';
+  el.textContent = '+1';
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 800);
+}
+
+function handleTap(e) {
+  e.preventDefault();
+  coinCount++;
+  scoreDisplay.textContent = coinCount;
+
+  // Get tap position
+  const rect = mainCoin.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+
+  // Burst ring animation
+  burstRing.classList.remove('active');
+  void burstRing.offsetWidth;
+  burstRing.classList.add('active');
+
+  // Hand tap animation
+  handCursor.classList.add('tapping');
+  setTimeout(() => handCursor.classList.remove('tapping'), 150);
+
+  // Confetti
+  createConfetti(cx, cy);
+
+  // Flying coin
+  createFlyingCoin(cx, cy);
+
+  // Plus one
+  showPlusOne(cx - 15, cy - 80);
+
+  // Haptic feedback if available
+  if (navigator.vibrate) navigator.vibrate(30);
+}
+
+mainCoin.addEventListener('click', handleTap);
+mainCoin.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  handleTap(e);
+}, { passive: false });
+
+// Auto-play demo animation
+let autoPlay = null;
+function startAutoPlay() {
+  autoPlay = setInterval(() => {
+    if (coinCount < 3) {
+      mainCoin.dispatchEvent(new Event('click'));
+    } else {
+      clearInterval(autoPlay);
+    }
+  }, 800);
+}
+
+// Start auto-play after a short delay for demo feel
+setTimeout(startAutoPlay, 1500);
+</script>
+</body>
+</html>
